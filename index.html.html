@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Análise Ambiental — DLA/SPA/SEMMA/PMBV</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Configurações base e fontes */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* Scrollbar refinada para os painéis */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Estilos específicos do documento A4 na pré-visualização */
+    .a4-paper {
+      font-family: 'Times New Roman', Times, serif;
+      background: #ffffff;
+      color: #000000;
+      font-size: 11pt;
+      line-height: 1.45;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 2.2cm 2cm;
+      max-width: 21cm;
+      margin: 0 auto;
+    }
+
+    .a4-paper table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14pt;
+      font-size: 9.5pt;
+      line-height: 1.3;
+    }
+
+    .a4-paper th,
+    .a4-paper td {
+      border: 1px solid #1e293b;
+      padding: 5px 7px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .a4-paper h2 {
+      font-size: 11pt;
+      font-weight: bold;
+      margin-top: 14pt;
+      margin-bottom: 6pt;
+      text-transform: uppercase;
+    }
+
+    .a4-paper p {
+      text-align: justify;
+      margin-bottom: 8pt;
+      text-indent: 1.25cm;
+    }
+
+    .a4-paper p.no-indent {
+      text-indent: 0;
+    }
+
+    .a4-paper p.caption {
+      text-indent: 0;
+      font-size: 9.5pt;
+      font-weight: bold;
+      text-align: left;
+      margin-top: 10pt;
+      margin-bottom: 4pt;
+    }
+
+    .a4-paper p.source {
+      text-indent: 0;
+      font-size: 8.5pt;
+      margin-top: -10pt;
+      margin-bottom: 12pt;
+    }
+
+    .a4-paper ul {
+      margin: 4pt 0 10pt 1.25cm;
+      padding-left: 14pt;
+      list-style-type: disc;
+    }
+
+    .a4-paper li {
+      margin-bottom: 2pt;
+      text-align: justify;
+    }
+
+    .a4-paper .legal-list p {
+      text-indent: 0;
+      margin-bottom: 4pt;
+      font-size: 9.5pt;
+    }
+
+    .a4-paper .signature-block {
+      margin-top: 28pt;
+      text-align: center;
+      font-size: 10pt;
+      line-height: 1.35;
+    }
+
+    .a4-paper .signature-block p {
+      text-indent: 0;
+      text-align: center;
+      margin-bottom: 2pt;
+    }
+
+    /* Destaque sutil para campos vazios na pré-visualização */
+    .empty-field {
+      background-color: #fef08a;
+      color: #854d0e;
+      padding: 0 3px;
+      border-radius: 2px;
+      font-style: italic;
+    }
+
+    /* Animação do Toast */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+
+    /* Regras de impressão para PDF limpo em A4 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 1.5cm 1.5cm;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #preview-wrapper {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+      }
+      .a4-paper {
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+      .a4-paper table {
+        page-break-inside: auto;
+      }
+      .a4-paper tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+      .empty-field {
+        background-color: transparent !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior Institucional -->
+  <header class="no-print bg-emerald-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-full mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca / Título -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-emerald-700 flex items-center justify-center border border-emerald-500/40 shrink-0">
+          <!-- Ícone folha/documento SVG -->
+          <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">
+            Gerador de Análise Ambiental
+          </h1>
+          <p class="text-[11px] sm:text-xs text-emerald-200">
+            DLA / SPA / SEMMA / PMBV — Modelo Padrão AA_XX_YYYY
+          </p>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-sample" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/50 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Preencher com Exemplo
+        </button>
+        <button id="btn-clear" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Limpar Campos
+        </button>
+        <div class="hidden sm:block h-5 w-px bg-emerald-700 mx-1"></div>
+        <button id="btn-copy" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copiar Texto
+        </button>
+        <button id="btn-print" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-white text-slate-900 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Imprimir / PDF
+        </button>
+        <button id="btn-word" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Baixar Word (.doc)
+        </button>
+      </div>
+    </div>
+
+    <!-- Alternador de Visualização (Mobile / Tablet) -->
+    <div class="lg:hidden flex border-t border-emerald-800 bg-emerald-950/60">
+      <button id="tab-mobile-form" type="button" class="flex-1 py-2.5 text-xs font-semibold text-white border-b-2 border-amber-400 transition">
+        1. Formulário de Dados
+      </button>
+      <button id="tab-mobile-preview" type="button" class="flex-1 py-2.5 text-xs font-medium text-emerald-200 border-b-2 border-transparent transition">
+        2. Documento Gerado
+      </button>
+    </div>
+  </header>
+
+  <!-- Área Principal (Split Screen em Desktop) -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(100vh-64px)]">
+
+    <!-- PAINEL ESQUERDO: FORMULÁRIO -->
+    <section id="form-panel" class="no-print w-full lg:w-[46%] xl:w-[44%] bg-white border-r border-slate-200 flex flex-col h-full overflow-hidden">
+      <!-- Abas das Seções do Formulário -->
+      <nav class="bg-slate-50 border-b border-slate-200 px-3 pt-2 flex gap-1 overflow-x-auto custom-scrollbar shrink-0" aria-label="Seções do formulário">
+        <button data-section="sec-cabecalho" class="form-tab active-tab px-3 py-2 text-xs font-semibold rounded-t-lg whitespace-nowrap border border-b-0 border-slate-200 bg-white text-emerald-800 transition">
+          Cabeçalho
+        </button>
+        <button data-section="sec-empreendimento" class="form-tab px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition">
+          Empreendimento
+        </button>
+        <button data-section="sec-responsaveis" class="form-tab px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition">
+          Parecer &amp; Risco
+        </button>
+        <button data-section="sec-analista" class="form-tab px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition">
+          Analista
+        </button>
+        <button data-section="sec-quadro1" class="form-tab px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition">
+          Quadro 1 (Docs)
+        </button>
+        <button data-section="sec-quadro2" class="form-tab px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap text-slate-600 hover:text-emerald-800 hover:bg-slate-100 transition">
+          Quadro 2 (PGRS)
+        </button>
+      </nav>
+
+      <!-- Conteúdo do Formulário -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-5 space-y-6">
+
+        <!-- Seção 1: Cabeçalho e Processo -->
+        <div id="sec-cabecalho" class="form-section space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-bold text-slate-800">Cabeçalho e Processo Administrativo</h2>
+            <p class="text-xs text-slate-500">Identificação oficial da Análise Ambiental (DLA/SPA/SEMMA/PMBV).</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="numAnalise" class="block text-xs font-semibold text-slate-700 mb-1">Nº da Análise Ambiental</label>
+              <input id="numAnalise" type="text" placeholder="Ex: 478/2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="numProcesso" class="block text-xs font-semibold text-slate-700 mb-1">Processo Administrativo</label>
+              <input id="numProcesso" type="text" placeholder="Ex: 00000.0.015960/2023" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="dataFormalizacao" class="block text-xs font-semibold text-slate-700 mb-1">Data de Formalização</label>
+              <input id="dataFormalizacao" type="text" placeholder="Ex: 03 de junho de 2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="assunto" class="block text-xs font-semibold text-slate-700 mb-1">Assunto</label>
+              <input id="assunto" type="text" value="Análise documental" placeholder="Ex: Análise documental" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="faseLicenciamento" class="block text-xs font-semibold text-slate-700 mb-1">Fase do Licenciamento</label>
+              <select id="faseLicenciamento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition">
+                <option value="Renovação de licença de operação">Renovação de licença de operação</option>
+                <option value="Licença Prévia (LP)">Licença Prévia (LP)</option>
+                <option value="Licença de Instalação (LI)">Licença de Instalação (LI)</option>
+                <option value="Licença de Operação (LO)">Licença de Operação (LO)</option>
+                <option value="Licença Ambiental Simplificada (LAS)">Licença Ambiental Simplificada (LAS)</option>
+                <option value="Licença Prévia e de Instalação (LP/LI)">Licença Prévia e de Instalação (LP/LI)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 2: Empreendimento e Localização -->
+        <div id="sec-empreendimento" class="form-section hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-bold text-slate-800">Empreendimento e Localização</h2>
+            <p class="text-xs text-slate-500">Dados cadastrais, atividades econômicas (CNAE) e coordenadas.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label for="razaoSocial" class="block text-xs font-semibold text-slate-700 mb-1">Razão Social (Nome Empresarial)</label>
+              <input id="razaoSocial" type="text" placeholder="Ex: São Lucas Comércio e Representação Agrícola Ltda." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="nomeFantasia" class="block text-xs font-semibold text-slate-700 mb-1">Nome Fantasia</label>
+              <input id="nomeFantasia" type="text" placeholder="Ex: Granterra" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="cnpj" class="block text-xs font-semibold text-slate-700 mb-1">CNPJ</label>
+              <input id="cnpj" type="text" placeholder="Ex: 20.461.841/0001-03" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="cnaePrincipal" class="block text-xs font-semibold text-slate-700 mb-1">Atividade Econômica Principal (usada na Seção 4)</label>
+              <input id="cnaePrincipal" type="text" placeholder="Ex: (4683-4-00) comércio atacadista de defensivos agrícolas, adubos, fertilizantes e corretivos do solo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="cnaesLista" class="block text-xs font-semibold text-slate-700 mb-1">Lista Completa de CNAEs (um por linha)</label>
+              <textarea id="cnaesLista" rows="5" placeholder="Cole todos os CNAEs aqui, um por linha..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="endereco" class="block text-xs font-semibold text-slate-700 mb-1">Endereço Completo</label>
+              <input id="endereco" type="text" placeholder="Ex: Rua Doutor Paulo Coelho Pereira, n.º 909, bairro São Vicente, Boa Vista, Roraima, Brasil" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="cep" class="block text-xs font-semibold text-slate-700 mb-1">CEP</label>
+              <input id="cep" type="text" placeholder="Ex: 69.303-380" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="coordenadas" class="block text-xs font-semibold text-slate-700 mb-1">Coordenadas (SIRGAS 2000)</label>
+              <input id="coordenadas" type="text" placeholder='Ex: 2° 48&#39; 29,45" N e 60° 41&#39; 18,04" O' class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="areaUtilizada" class="block text-xs font-semibold text-slate-700 mb-1">Perímetro / Área Utilizada</label>
+              <input id="areaUtilizada" type="text" placeholder="Ex: 1123,00 m²" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="fatorImpacto" class="block text-xs font-semibold text-slate-700 mb-1">Fator de Impacto</label>
+              <input id="fatorImpacto" type="text" placeholder="Ex: 3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 3: Responsáveis, Risco e Parecer -->
+        <div id="sec-responsaveis" class="form-section hidden space-y-4">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-bold text-slate-800">Responsáveis, Classificação de Risco e Parecer</h2>
+            <p class="text-xs text-slate-500">Enquadramento na Lei n.º 1.232/2010, LC n.º 025/2024 e conclusão técnica.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="repLegalNome" class="block text-xs font-semibold text-slate-700 mb-1">Representante Legal (Nome)</label>
+              <input id="repLegalNome" type="text" placeholder="Ex: James Volnei Franz Klein" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="repLegalCpf" class="block text-xs font-semibold text-slate-700 mb-1">CPF do Representante Legal</label>
+              <input id="repLegalCpf" type="text" placeholder="Ex: 023.088.469-50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="consultoriaNome" class="block text-xs font-semibold text-slate-700 mb-1">Consultoria Ambiental (Nome)</label>
+              <input id="consultoriaNome" type="text" placeholder="Ex: Siglid Cunha dos Santos" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="consultoriaCrea" class="block text-xs font-semibold text-slate-700 mb-1">CREA / Registro</label>
+              <input id="consultoriaCrea" type="text" placeholder="Ex: 04054914-7" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="classificacaoRisco" class="block text-xs font-semibold text-slate-700 mb-1">Classificação de Risco</label>
+              <select id="classificacaoRisco" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition">
+                <option value="Alto risco">Alto risco</option>
+                <option value="Médio risco">Médio risco</option>
+                <option value="Baixo risco">Baixo risco</option>
+              </select>
+            </div>
+            <div>
+              <label for="validadeLicenca" class="block text-xs font-semibold text-slate-700 mb-1">Validade da Licença</label>
+              <input id="validadeLicenca" type="text" placeholder="Ex: 04 anos" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="parecerAnalise" class="block text-xs font-semibold text-slate-700 mb-1">Parecer da Análise Ambiental</label>
+              <select id="parecerAnalise" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition">
+                <option value="Sugestão por deferimento">Sugestão por deferimento</option>
+                <option value="Sugestão por indeferimento">Sugestão por indeferimento</option>
+                <option value="Sugestão por notificação / pendência documental">Sugestão por notificação / pendência documental</option>
+              </select>
+            </div>
+            <div>
+              <label for="nivelEnquadramento" class="block text-xs font-semibold text-slate-700 mb-1">Nível (Anexo III Lei 1.232/2010)</label>
+              <input id="nivelEnquadramento" type="text" placeholder="Ex: nível 2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="zonaPermitida" class="block text-xs font-semibold text-slate-700 mb-1">Zona Permitida / Eixo</label>
+              <input id="zonaPermitida" type="text" placeholder="Ex: nível 4, no Eixo Comercial de Serviços" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="dataEmissao" class="block text-xs font-semibold text-slate-700 mb-1">Data de Emissão do Documento</label>
+              <input id="dataEmissao" type="text" placeholder="Ex: 17 de dezembro de 2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 4: Analista Ambiental (Assinatura) -->
+        <div id="sec-analista" class="form-section hidden space-y-4">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-2 gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Analista Ambiental (Assinatura)</h2>
+              <p class="text-xs text-slate-500">Salve seus dados no navegador para não precisar digitar novamente.</p>
+            </div>
+            <button id="btn-save-analyst" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 transition shrink-0">
+              Salvar no Navegador
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label for="analistaNome" class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo</label>
+              <input id="analistaNome" type="text" placeholder="Ex: PEDRO VITOR PEREIRA GUIMARÃES" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="analistaMatricula" class="block text-xs font-semibold text-slate-700 mb-1">Matrícula</label>
+              <input id="analistaMatricula" type="text" placeholder="Ex: 967.098" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div>
+              <label for="analistaPortaria" class="block text-xs font-semibold text-slate-700 mb-1">Portaria</label>
+              <input id="analistaPortaria" type="text" placeholder="Ex: Portaria n.º 15/2025/SEMMA/GAB" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="analistaFormacao" class="block text-xs font-semibold text-slate-700 mb-1">Formação / Titulação</label>
+              <input id="analistaFormacao" type="text" placeholder="Ex: Gestor ambiental | Doutor em biodiversidade e biotecnologia" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="analistaCrea" class="block text-xs font-semibold text-slate-700 mb-1">CREA / ANAGEA</label>
+              <input id="analistaCrea" type="text" placeholder="Ex: CREA-RR 0923503951 | ANAGEA 00358025290" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="analistaEmail" class="block text-xs font-semibold text-slate-700 mb-1">E-mail Institucional</label>
+              <input id="analistaEmail" type="email" placeholder="Ex: pedro.guimaraes@boavista.rr.gov.br" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 5: Quadro 1 - Documentos Acostados -->
+        <div id="sec-quadro1" class="form-section hidden space-y-3">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-bold text-slate-800">Quadro 1 — Documentos Acostados aos Autos</h2>
+            <p class="text-xs text-slate-500">Edite a descrição (ex.: n.º da licença anterior e código CTF) e selecione o status.</p>
+          </div>
+          <div id="quadro1-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Seção 6: Quadro 2 - PGRS -->
+        <div id="sec-quadro2" class="form-section hidden space-y-3">
+          <div class="border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-bold text-slate-800">Quadro 2 — Análise do PGRS (Art. 33 Decreto 035-E/2021)</h2>
+            <p class="text-xs text-slate-500">Informe a localização de cada item no PGRS ou selecione um status padrão.</p>
+          </div>
+          <div id="quadro2-list" class="space-y-2"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- PAINEL DIREITO: PRÉ-VISUALIZAÇÃO DO DOCUMENTO -->
+    <section id="preview-wrapper" class="hidden lg:block flex-1 bg-slate-200/80 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8 h-full">
+      <div id="document-output" class="a4-paper">
+        <!-- O HTML do documento será renderizado dinamicamente aqui -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2 border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      <span id="toast-msg">Ação realizada com sucesso!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DADOS PADRÃO DOS QUADROS 1 E 2 (Baseados no modelo AA_XX_YYYY)
+    // =========================================================================
+    const DEFAULT_QUADRO_1 = [
+      { text: "Requerimento devidamente assinado", status: "Conforme" },
+      { text: "Registro geral da representante legal (RG)", status: "Conforme" },
+      { text: "Cadastro de pessoa física da representante legal (CPF)", status: "Conforme" },
+      { text: "Comprovante de inscrição e situação cadastral no Cadastro Nacional de Pessoa Jurídica (CNPJ) atualizado", status: "Conforme" },
+      { text: "Contrato social evidenciando a composição societária atualizada", status: "Conforme" },
+      { text: "Registro digital emitido pela Junta Comercial de Roraima", status: "Conforme" },
+      { text: "Licença de operação n.º 816/2023, emitida pela Secretaria Municipal de Meio Ambiente, com validade até 09 de outubro de 2027", status: "Conforme" },
+      { text: "Certificado de regularidade de pessoa física ou jurídica (código 18-66) no Cadastro Técnico Federal de Atividades Potencialmente Poluidoras e/ou Utilizadoras de Recursos Ambientais (CTF/APP), emitido pelo Instituto Brasileiro do Meio Ambiente e dos Recursos Naturais Renováveis", status: "Conforme" },
+      { text: "Contrato com a(s) empresa(s) coletora(s) de resíduos e cópia da(s) Licença(s) de Operação Ambiental da(s) mesma(s) ou comprovante de credenciamento de unidade de recebimento de embalagens vazias de agrotóxicos (INPEV) ou histórico de destinação", status: "Conforme" },
+      { text: "Plano de Gerenciamento de Resíduos Sólidos (PGRS) e Anotação de Responsabilidade (ART) do PGRS", status: "Conforme" },
+      { text: "Registro do estabelecimento na Agência de Defesa Agropecuária de Roraima", status: "Conforme" },
+      { text: "Comprovante de endereço atualizado do empreendimento", status: "Conforme" },
+      { text: "Contrato de locação atualizado ou matrícula e escritura pública de compra e venda", status: "Conforme" },
+      { text: "Comprovante de pagamento da taxa de licenciamento", status: "Conforme" },
+      { text: "Relatório de consulta de viabilidade emitido pela Junta Comercial de Roraima", status: "Conforme" }
+    ];
+
+    const DEFAULT_QUADRO_2 = [
+      { isHeader: true, text: "I - Descrição da atividade ou empreendimento" },
+      { text: "a) Razão Social/Nome", status: "Consta no item 1.1" },
+      { text: "b) Número do CNPJ/CPF", status: "Consta no item 1.1" },
+      { text: "c) Endereço contendo logradouro, número, complemento quando houver, bairro e CEP", status: "Consta no item 1.1" },
+      { text: "d) Croqui de localização", status: "Consta no item 1.1" },
+      { text: "e) Localização geográfica na projeção SIRGAS 2000", status: "Consta no item 1.1" },
+      { text: "f) Descrição da atividade econômica do empreendimento com o número do CNAE fiscal existente no CNPJ", status: "Consta no item 1.1" },
+      { text: "g) Área do empreendimento (em m²), no caso de construções/ obras informar a área construída total do empreendimento (em m²)", status: "Consta no item 1.1" },
+      { text: "h) Número de funcionários", status: "Consta no item 1.1" },
+      { text: "i) Descrição da atividade a ser desenvolvida", status: "Consta no item 1.2" },
+      { text: "j) Identificação do responsável técnico do empreendimento (quando houver) contendo: nome completo, RG, CPF, número do conselho profissional e número da anotação de responsabilidade técnica (ART) ou registro de responsabilidade técnica (RRT)", status: "Consta no item 1.3" },
+      { text: "k) Identificação do responsável legal da empresa contendo: nome, número do RG, CPF, endereço completo e telefone", status: "Consta no item 1.4" },
+      { text: "l) Identificação do responsável pela elaboração do Plano contendo: nome completo, RG, CPF, número do conselho profissional e número da anotação de responsabilidade técnica (ART) ou registro de responsabilidade técnica (RRT)", status: "Consta no item 1.5" },
+      { text: "m) Anexar cópia das ART/RRT citadas no texto", status: "Acostada aos autos processuais" },
+      { isHeader: true, text: "II - Diagnóstico dos resíduos sólidos gerados ou administrados, contendo a origem, o volume e a caracterização dos resíduos, incluindo os passivos ambientais a eles relacionados:" },
+      { text: "a) Estimativa da geração de resíduos conforme a classificação prevista em legislação vigente", status: "Consta no item 3.3" },
+      { text: "b) Descrever a metodologia utilizada para a estimativa de resíduos", status: "Consta no item 3.4" },
+      { isHeader: true, text: "III – Observar as normas estabelecidas pelo plano municipal de gestão integrada de resíduos sólidos:" },
+      { isSubheader: true, text: "a) Explicitação dos responsáveis por cada etapa do gerenciamento de resíduos sólidos" },
+      { text: "1) Descrever as funções de cada profissional relacionado ao processo de gerenciamento de resíduos durante a execução do empreendimento", status: "Consta no item 3.1" },
+      { isSubheader: true, text: "b) Definição dos procedimentos operacionais relativos às etapas do gerenciamento de resíduos sólidos sob responsabilidade do gerador" },
+      { text: "1) Definir o procedimento operacional de cada tipologia de resíduos gerados no processo de construção do empreendimento desde a geração até a destinação final", status: "Não se aplica" },
+      { text: "2) Tratamentos preliminares empregado", status: "Consta no item 3.2 (b)" },
+      { text: "3) Locais de armazenamento", status: "Consta no item 3.2 (c)" },
+      { text: "4) Descrição do tipo de transporte interno e externo utilizado para remoção e existência de áreas de transbordo. O transporte deverá ser realizado de acordo com normas técnicas", status: "Consta no item 3.2 (d)" },
+      { text: "5) Tratamento e destinação para cada grupo ou classe de resíduo", status: "Consta no item 3.2 (f)" },
+      { text: "6) Planos de contingência para o caso do tratamento e a destinação final propostos falharem temporariamente", status: "Consta no item 3.6" },
+      { text: "7) Informar o nome das empresas recebedoras dos resíduos, se estas possuem Licença Ambiental e ainda solicitar cópia da Licença de Operação Ambiental", status: "Consta no item 3.7" },
+      { text: "IV - Identificação das soluções consorciadas ou compartilhadas com outros geradores", status: "Consta no item 3.8" },
+      { text: "V - Identificar a existência de passivos ambientais nas instalações de serviços de saúde", status: "Não se aplica" },
+      { isHeader: true, text: "VI - Ações preventivas e corretivas a serem executadas em situações de gerenciamento incorreto ou acidentes." },
+      { text: "a) Identificar as soluções preventivas e corretivas de cada tipologia de resíduos gerados durante a execução do empreendimento", status: "Constam no item 3.10" },
+      { isHeader: true, text: "VII - Metas e procedimentos relacionados à minimização da geração de resíduos sólidos e, observadas as normas estabelecidas pela Secretaria Municipal de Meio Ambiente – SEMMA e da Secretaria de Saúde Municipal, à reutilização e reciclagem" },
+      { text: "a) Estabelecer metas de minimização de resíduos para cada tipologia gerada no empreendimento", status: "Consta no item 3.11" },
+      { isHeader: true, text: "VIII - Se couber, ações relativas à responsabilidade compartilhada pelo ciclo de vida dos produtos, na forma do art. 32." },
+      { text: "a) Identificar e estabelecer ações relativas a resíduos alvos de logística reversa", status: "Consta no item 3.12" },
+      { isHeader: true, text: "IX - Medidas saneadoras dos passivos ambientais relacionados aos resíduos sólidos:" },
+      { text: "a) Estabelecer medidas saneadoras de passivos ambientais existentes na área do empreendimento", status: "Consta no item 3.13" },
+      { isHeader: true, text: "X - Periodicidade de sua revisão, observado, se couber, o prazo de vigência da respectiva licença de operação a cargo da Secretaria Municipal de Meio Ambiente – SEMMA." },
+      { text: "a) Prever a periodicidade de revisão do plano e em que situações ela deve ocorrer", status: "Consta no item 3.14" }
+    ];
+
+    const SAMPLE_DATA = {
+      numAnalise: "478/2026",
+      numProcesso: "00000.0.015960/2023",
+      dataFormalizacao: "03 de junho de 2026",
+      assunto: "Análise documental",
+      faseLicenciamento: "Renovação de licença de operação",
+      razaoSocial: "São Lucas Comércio e Representação Agrícola Ltda.",
+      nomeFantasia: "Granterrra",
+      cnpj: "20.461.841/0001-03",
+      cnaePrincipal: "(4683-4-00) comércio atacadista de defensivos agrícolas, adubos, fertilizantes e corretivos do solo",
+      cnaesLista: [
+        "4683-4-00 - Comércio atacadista de defensivos agrícolas, adubos, fertilizantes e corretivos do solo (atividade econômica principal).",
+        "0111-3-02 - Cultivo de milho.",
+        "0115-6-00 - Cultivo de soja.",
+        "0151-2-01 - Criação de bovinos para corte.",
+        "2013-4-02 - Fabricação de adubos e fertilizantes, exceto organo-minerais.",
+        "4611-7-00 - Representantes comerciais e agentes do comércio de matérias-primas agrícolas e animais vivos.",
+        "4622-2-00 – Comércio atacadista de soja.",
+        "4623-1-06 - Comércio atacadista de sementes, flores, plantas e gramas.",
+        "4771-7-04 - Comércio varejista de medicamentos veterinários.",
+        "5211-7-01 - Armazéns gerais - emissão de warrant.",
+        "7490-1-03 - Serviços de agronomia e de consultoria às atividades agrícolas e pecuárias.",
+        "8292-0-00 - Envasamento e empacotamento sob contrato."
+      ].join("\n"),
+      endereco: "Rua Doutor Paulo Coelho Pereira, n.º 909, bairro São Vicente, Boa Vista, Roraima, Brasil",
+      cep: "69.303-380",
+      coordenadas: "2° 48' 29,45\" N e 60° 41' 18,04\" O",
+      areaUtilizada: "1123,00 m²",
+      fatorImpacto: "3",
+      repLegalNome: "James Volnei Franz Klein",
+      repLegalCpf: "023.088.469-50",
+      consultoriaNome: "Siglid Cunha dos Santos",
+      consultoriaCrea: "04054914-7",
+      classificacaoRisco: "Alto risco",
+      validadeLicenca: "04 anos",
+      parecerAnalise: "Sugestão por deferimento",
+      nivelEnquadramento: "nível 2",
+      zonaPermitida: "nível 4, no Eixo Comercial de Serviços",
+      dataEmissao: "17 de dezembro de 2026",
+      analistaNome: "PEDRO VITOR PEREIRA GUIMARÃES",
+      analistaMatricula: "967.098",
+      analistaPortaria: "Portaria n.º 15/2025/SEMMA/GAB",
+      analistaFormacao: "Gestor ambiental | Doutor em biodiversidade e biotecnologia",
+      analistaCrea: "CREA-RR 0923503951 | ANAGEA 00358025290",
+      analistaEmail: "pedro.guimaraes@boavista.rr.gov.br"
+    };
+
+    const FIELD_IDS = Object.keys(SAMPLE_DATA);
+
+    let quadro1State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_1));
+    let quadro2State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_2));
+
+    // Utilitário para escapar HTML e destacar vazio
+    function esc(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function valOrPlaceholder(id, label) {
+      const el = document.getElementById(id);
+      const val = el ? el.value.trim() : "";
+      if (!val) {
+        return `<span class="empty-field">[${label}]</span>`;
+      }
+      return esc(val);
+    }
+
+    function rawVal(id) {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : "";
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("toast-enter");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("toast-enter");
+      }, 2800);
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DOS FORMULÁRIOS DINÂMICOS (QUADRO 1 E QUADRO 2)
+    // =========================================================================
+    function renderQuadro1Form() {
+      const container = document.getElementById("quadro1-list");
+      container.innerHTML = quadro1State.map((item, idx) => `
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+          <textarea data-q1-text="${idx}" rows="2" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-emerald-600 outline-none">${esc(item.text)}</textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-500">Item ${idx + 1}</span>
+            <select data-q1-status="${idx}" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-emerald-600 outline-none">
+              <option value="Conforme" ${item.status === "Conforme" ? "selected" : ""}>Conforme</option>
+              <option value="Não conforme" ${item.status === "Não conforme" ? "selected" : ""}>Não conforme</option>
+              <option value="Pendente" ${item.status === "Pendente" ? "selected" : ""}>Pendente</option>
+              <option value="Não se aplica" ${item.status === "Não se aplica" ? "selected" : ""}>Não se aplica</option>
+            </select>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-q1-text]").forEach(el => {
+        el.addEventListener("input", e => {
+          const i = Number(e.target.getAttribute("data-q1-text"));
+          quadro1State[i].text = e.target.value;
+          renderDocument();
+        });
+      });
+
+      container.querySelectorAll("[data-q1-status]").forEach(el => {
+        el.addEventListener("change", e => {
+          const i = Number(e.target.getAttribute("data-q1-status"));
+          quadro1State[i].status = e.target.value;
+          renderDocument();
+        });
+      });
+    }
+
+    function renderQuadro2Form() {
+      const container = document.getElementById("quadro2-list");
+      container.innerHTML = quadro2State.map((item, idx) => {
+        if (item.isHeader) {
+          return `<div class="pt-2 pb-1 text-xs font-bold text-emerald-900 border-b border-emerald-100">${esc(item.text)}</div>`;
+        }
+        if (item.isSubheader) {
+          return `<div class="pt-1 text-xs font-semibold text-slate-700">${esc(item.text)}</div>`;
+        }
+        return `
+          <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+            <span class="text-xs text-slate-700 leading-snug flex-1">${esc(item.text)}</span>
+            <input type="text" data-q2-status="${idx}" value="${esc(item.status)}" list="pgrs-status-options" class="sm:w-48 shrink-0 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs focus:border-emerald-600 outline-none" />
+          </div>
+        `;
+      }).join("") + `
+        <datalist id="pgrs-status-options">
+          <option value="Consta no item 1.1"></option>
+          <option value="Acostada aos autos processuais"></option>
+          <option value="Não se aplica"></option>
+          <option value="Pendente"></option>
+          <option value="Consta no item 3.1"></option>
+        </datalist>
+      `;
+
+      container.querySelectorAll("[data-q2-status]").forEach(el => {
+        el.addEventListener("input", e => {
+          const i = Number(e.target.getAttribute("data-q2-status"));
+          quadro2State[i].status = e.target.value;
+          renderDocument();
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO DOCUMENTO PADRÃO (HTML + A4)
+    // =========================================================================
+    function renderDocument() {
+      const cnaesRaw = rawVal("cnaesLista");
+      const cnaesHtml = cnaesRaw
+        ? cnaesRaw.split("\n").filter(l => l.trim()).map(l => `${esc(l.trim())}<br/>`).join("")
+        : `<span class="empty-field">[Lista de CNAEs]</span>`;
+
+      const q1Rows = quadro1State.map(item => `
+        <tr>
+          <td>${esc(item.text)}</td>
+          <td style="text-align:center; width:110px;">${esc(item.status)}</td>
+        </tr>
+      `).join("");
+
+      const q2Rows = quadro2State.map(item => {
+        if (item.isHeader) {
+          return `<tr><td colspan="2" style="background-color:#f1f5f9; font-weight:bold;">${esc(item.text)}</td></tr>`;
+        }
+        if (item.isSubheader) {
+          return `<tr><td colspan="2" style="font-weight:bold;">${esc(item.text)}</td></tr>`;
+        }
+        return `
+          <tr>
+            <td>${esc(item.text)}</td>
+            <td style="text-align:center; width:160px;">${esc(item.status)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const faseLower = rawVal("faseLicenciamento")
+        ? esc(rawVal("faseLicenciamento").toLowerCase())
+        : `<span class="empty-field">[fase do licenciamento]</span>`;
+
+      const riscoLower = rawVal("classificacaoRisco")
+        ? esc(rawVal("classificacaoRisco").toLowerCase())
+        : `<span class="empty-field">[classificação de risco]</span>`;
+
+      const html = `
+        <!-- Tabela de Cabeçalho Institucional -->
+        <table>
+          <tr>
+            <td colspan="4" style="text-align:center; font-weight:bold; font-size:11pt; background-color:#f1f5f9; padding:8px;">
+              ANÁLISE AMBIENTAL N.º ${valOrPlaceholder("numAnalise", "XX/YYYY")} (DLA/SPA/SEMMA/PMBV)
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Processo administrativo:</strong><br/>${valOrPlaceholder("numProcesso", "00000.0.000000/YYYY")}</td>
+            <td colspan="2"><strong>Data de formalização:</strong><br/>${valOrPlaceholder("dataFormalizacao", "data de formalização")}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Assunto:</strong><br/>${valOrPlaceholder("assunto", "assunto")}</td>
+            <td colspan="2"><strong>Fase do licenciamento:</strong><br/>${valOrPlaceholder("faseLicenciamento", "fase")}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Razão social (nome empresarial):</strong><br/>${valOrPlaceholder("razaoSocial", "razão social")}</td>
+            <td colspan="2"><strong>Nome fantasia (título do estabelecimento):</strong><br/>${valOrPlaceholder("nomeFantasia", "nome fantasia")}</td>
+          </tr>
+          <tr>
+            <td colspan="4"><strong>Número de inscrição no Cadastro Nacional de Pessoa Jurídica (CNPJ):</strong> ${valOrPlaceholder("cnpj", "00.000.000/0001-00")}</td>
+          </tr>
+          <tr>
+            <td colspan="4" style="background-color:#f8fafc; font-weight:bold;">
+              Códigos e atividades econômicas analisadas de acordo com a Classificação Nacional de Atividades Econômicas (CNAE)
+            </td>
+          </tr>
+          <tr>
+            <td colspan="4" style="font-size:9pt;">${cnaesHtml}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Endereço completo:</strong><br/>${valOrPlaceholder("endereco", "endereço completo")}</td>
+            <td colspan="2"><strong>Código de Endereçamento Postal (CEP):</strong><br/>${valOrPlaceholder("cep", "69.300-000")}</td>
+          </tr>
+          <tr>
+            <td colspan="2"></td>
+            <td colspan="2"><strong>Coordenadas geográficas (SIRGAS 2000):</strong><br/>${valOrPlaceholder("coordenadas", "latitude e longitude")}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Representante legal:</strong><br/>${valOrPlaceholder("repLegalNome", "nome")}<br/>CPF ${valOrPlaceholder("repLegalCpf", "000.000.000-00")}</td>
+            <td colspan="2"><strong>Consultoria ambiental:</strong><br/>${valOrPlaceholder("consultoriaNome", "nome")}<br/>CREA n.º ${valOrPlaceholder("consultoriaCrea", "00000000-0")}</td>
+          </tr>
+          <tr>
+            <td><strong>Classificação de risco:</strong><br/>${valOrPlaceholder("classificacaoRisco", "risco")}</td>
+            <td colspan="2"><strong>Perímetro (área utilizada):</strong><br/>${valOrPlaceholder("areaUtilizada", "0,00 m²")}</td>
+            <td><strong>Fator de impacto:</strong><br/>${valOrPlaceholder("fatorImpacto", "0")}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>Parecer da análise ambiental:</strong><br/>${valOrPlaceholder("parecerAnalise", "parecer")}</td>
+            <td colspan="2"><strong>Validade da licença após emissão:</strong><br/>${valOrPlaceholder("validadeLicenca", "04 anos")}</td>
+          </tr>
+        </table>
+
+        <h2>1. INTRODUÇÃO</h2>
+        <p>
+          A presente análise ambiental documental refere-se à avaliação do pedido de ${faseLower} da razão social ${valOrPlaceholder("razaoSocial", "razão social")} (CNPJ n.º ${valOrPlaceholder("cnpj", "CNPJ")}), protocolado junto à Secretaria Municipal de Meio Ambiente, com base na documentação constante dos autos do respectivo processo administrativo. A instrução técnico-administrativa considerou a legislação ambiental vigente, as normas técnicas aplicáveis, os estudos ambientais pertinentes às atividades econômicas desenvolvidas, bem como as características locacionais e o histórico de licenciamento do empreendimento, em observância às competências legalmente atribuídas a este órgão ambiental municipal.
+        </p>
+
+        <h2>2. LEGISLAÇÃO APLICADA AO CASO</h2>
+        <ul>
+          <li>Lei Federal n.º 9.605/1998 (Brasil, 1998).</li>
+          <li>Resolução n.º 237/1997 do Conselho Nacional de Meio Ambiente (Brasil, 1997).</li>
+          <li>Lei Municipal n.º 513/2000 (Boa Vista, 2000).</li>
+          <li>Lei Municipal n.º 1.232/2010 (Boa Vista, 2010).</li>
+          <li>Lei Municipal n.º 025/2024 (Boa Vista, 2025).</li>
+        </ul>
+
+        <h2>3. DOCUMENTOS ACOSTADOS AOS AUTOS PROCESSUAIS</h2>
+        <p>
+          No Quadro 1, encontram-se relacionados os documentos comprobatórios anexados aos autos do referido processo administrativo, que subsidiam a presente avaliação.
+        </p>
+        <p class="caption">
+          Quadro 1. Documentos comprobatórios apresentados na solicitação de ${faseLower} na Secretaria Municipal de Meio Ambiente de Boa Vista, Roraima
+        </p>
+        <table>
+          <thead>
+            <tr style="background-color:#f1f5f9;">
+              <th>Documento</th>
+              <th style="text-align:center; width:110px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${q1Rows}
+          </tbody>
+        </table>
+        <p class="source">Fonte: Processo administrativo n.º ${valOrPlaceholder("numProcesso", "00000.0.000000/YYYY")} (BVCIDADÃO).</p>
+
+        <h2>4. ANÁLISE DOCUMENTAL E CONSIDERAÇÕES</h2>
+        <p>
+          A análise técnica da documentação apresentada revelou que, ${valOrPlaceholder("cnaePrincipal", "atividade econômica principal")} é de ${riscoLower}. A classificação foi realizada conforme previsto no Art. 10 da Lei Federal n.º 6.938/1981 (Brasil, 1981), no Anexo 1 da Resolução do Conselho Nacional do Meio Ambiente n.º 237/1997 (Brasil, 1997) e no Anexo I da Lei Complementar n.º 025/2024 (Boa Vista, 2025).
+        </p>
+        <p>
+          O nível de ${riscoLower}, caracteriza-se por atividades econômicas que exigem atos públicos de liberação para seu pleno e contínuo funcionamento. Essas autorizações incluem, obrigatoriamente, a solicitação de alvará de funcionamento conforme a legislação tributária vigente, bem como, as licenças específicas previstas nas legislações sanitária e ambiental. Tais licenças devem ser requeridas junto aos órgãos competentes (tributário, sanitário e ambiental), cabendo ao empreendedor a responsabilidade integral pelo cumprimento de todas as exigências legais, especialmente, nas atividades com potencial poluidor, ou que possam representar riscos à saúde pública (Boa Vista, 2025).
+        </p>
+        <p>
+          O licenciamento ambiental, como instrumento da Política Nacional do Meio Ambiente (Lei Federal n.º 6.938/1981, Art. 9º, inciso IV), visa assegurar que, empreendimentos potencialmente poluidores, sejam regulados quanto à prevenção, controle e mitigação de impactos ambientais (Brasil, 1981). Ademais, conforme disposto no Art. 225 da Constituição Federal de 1988, o meio ambiente ecologicamente equilibrado é direito de todos, impondo-se ao Poder Público a obrigação de fiscalizar e disciplinar atividades que possam causar degradação ambiental, aplicando, se necessário, sanções penais e administrativas (Brasil, 1988).
+        </p>
+        <p>
+          Nos termos do artigo 8º, inciso I, da Resolução n.º 237/1997 do Conselho Nacional de Meio Ambiente, a Licença Prévia é emitida na fase preliminar de planejamento do empreendimento ou atividade, aprovando sua localização e concepção com base na análise dos estudos ambientais apresentados. Inciso II: a Licença de Instalação autoriza a implementação física do empreendimento ou atividade, conforme as especificações técnicas aprovadas nos planos, programas e projetos apresentados. Inciso III: a Licença de Operação constitui a etapa final do processo de licenciamento ambiental, autorizando o início das atividades do empreendimento após a comprovação do efetivo cumprimento de todas as exigências estabelecidas nas licenças anteriores (Brasil, 1997).
+        </p>
+        <p>
+          Um aspecto relevante na análise do processo refere-se ao potencial de impacto ambiental da atividade, bem como à conformidade da área destinada à instalação do empreendimento. Conforme o Anexo III – Enquadramento das Atividades nos Usos, da Lei Municipal n.º 1.232/2010 (Boa Vista, 2010), verifica-se que a atividade analisada se enquadra no ${valOrPlaceholder("nivelEnquadramento", "nível X")}. Ademais, o endereço onde o empreendimento está localizado em zona cujo uso permitido contempla atividades classificadas até o ${valOrPlaceholder("zonaPermitida", "nível e eixo")}, demonstrando a compatibilidade do empreendimento com o zoneamento municipal vigente.
+        </p>
+
+        <h2>ANÁLISE DO PLANO DE GERENCIAMENTO DE RESÍDUOS SÓLIDOS</h2>
+        <p>
+          A análise do PGRS, acostado aos autos processuais, decorreu com base nas exigências do termo de referência do Art. 33 do Decreto Municipal n.º 035-E/2021 (Boa Vista, 2021), apresentada no Quadro 2.
+        </p>
+        <p class="caption">
+          Quadro 2. Informações condicionantes previstas no Termo de Referência para elaboração do Plano de Gerenciamento de Resíduos Sólidos (PGRS), nos termos do artigo 33, do Decreto Municipal n.º 035/E, publicada no DAM n.º 5339, de 19 de março de 2021
+        </p>
+        <table>
+          <thead>
+            <tr style="background-color:#f1f5f9;">
+              <th>Item</th>
+              <th style="text-align:center; width:160px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${q2Rows}
+          </tbody>
+        </table>
+        <p>
+          Verifica-se que o Plano de Gerenciamento de Resíduos Sólidos (PGRS), acostado aos autos processuais, contempla de forma satisfatória as informações mínimas indicadas no artigo 33, do Decreto Municipal n.º 035-E/2021 (termo de referência para elaboração do PGRS). Sugere-se que, a equipe de fiscalização ambiental verifique in loco as condições ambientais apresentadas, com ênfase, na gestão e gerenciamento dos resíduos.
+        </p>
+
+        <h2>5. CONCLUSÃO</h2>
+        <p>
+          Diante do exposto, considerando os aspectos ambientais analisados e a documentação constante nos autos processuais, manifestamos parecer favorável à ${faseLower} para as atividades supracitadas exercidas, em nome da razão social ${valOrPlaceholder("razaoSocial", "razão social")} (CNPJ n.º ${valOrPlaceholder("cnpj", "CNPJ")}), instalada no imóvel situado à ${valOrPlaceholder("endereco", "endereço completo")}, desde que, sejam observadas as legislações e normas aplicáveis, e que não haja qualquer impedimento legal superveniente ao empreendimento.
+        </p>
+        <p>
+          A concessão da presente licença ambiental fica condicionada à realização de vistoria in loco, destinada a verificar a conformidade do empreendimento com a legislação vigente, seguida da emissão de parecer técnico circunstanciado por fiscais ambientais habilitados. Esse parecer deverá avaliar as condições operacionais, as medidas de controle ambiental e o potencial de impacto da atividade, considerando integralmente as informações e documentos constantes dos autos processuais, de modo a assegurar uma decisão administrativa fundamentada e alinhada aos princípios da prevenção e da precaução.
+        </p>
+        <p>
+          Em caso de divergência documental, os responsáveis legais pelo empreendimento poderão ser responsabilizados pela omissão, inconsistência ou falsidade de documentos técnicos, conforme previsto no Código Penal (Brasil, 1940).
+        </p>
+        <p>Esta é a análise ambiental, salvo melhor juízo.</p>
+
+        <h2>6. EMBASAMENTO LEGAL</h2>
+        <div class="legal-list">
+          <p>Boa Vista. Lei n.º 1.232, de 22 de dezembro de 2010. Diário Oficial do Município de Boa Vista, Boa Vista, 23 dez. 2010.</p>
+          <p>Boa Vista. Lei Municipal n.º 925, de 19 de dezembro de 2006. Diário Oficial do Município de Boa Vista, Boa Vista, RR, 2006.</p>
+          <p>Boa Vista. Lei Complementar n.º 025, de 07 de novembro de 2024. Diário Oficial do Município de Boa Vista, Boa Vista, RR, 09 jan. 2025.</p>
+          <p>Brasil. Decreto-Lei n.º 2.848, de 7 de dezembro de 1940. Diário Oficial da União: seção 1, Rio de Janeiro, RJ, 31 dez. 1940.</p>
+          <p>Brasil. Lei Federal n.º 6.938, de 31 de agosto de 1981. Diário Oficial da União, Brasília, DF, 31 ago. 1981.</p>
+          <p>Brasil. Constituição da República Federativa do Brasil de 1988. Diário Oficial da União, Brasília, DF, 5 out. 1988.</p>
+          <p>Brasil. Resolução Conselho Nacional do Meio Ambiente n.º 237, de 19 de dezembro de 1997. Diário Oficial da União, Brasília, DF, 19 dez. 1997.</p>
+          <p>Brasil. Lei Federal n.º 12.305, de 2 de agosto de 2010. Diário Oficial da União, Brasília, DF, 3 ago. 2010.</p>
+          <p>Brasil. Lei n.º 12.846, de 1º de agosto de 2013. Diário Oficial da União: seção 1, Brasília, DF, 2 ago. 2013.</p>
+        </div>
+
+        <p class="no-indent" style="margin-top:20pt; text-align:right;">
+          Boa Vista, Roraima, ${valOrPlaceholder("dataEmissao", "17 de dezembro de 2026")}.
+        </p>
+
+        <div class="signature-block">
+          <p style="font-weight:bold; text-transform:uppercase;">${valOrPlaceholder("analistaNome", "NOME DO ANALISTA AMBIENTAL")}</p>
+          <p>Analista ambiental | Matrícula ${valOrPlaceholder("analistaMatricula", "000.000")} | ${valOrPlaceholder("analistaPortaria", "Portaria")}</p>
+          <p>${valOrPlaceholder("analistaFormacao", "Formação / Titulação")}</p>
+          <p>${valOrPlaceholder("analistaCrea", "CREA / ANAGEA")}</p>
+          <p>${valOrPlaceholder("analistaEmail", "email@boavista.rr.gov.br")}</p>
+        </div>
+      `;
+
+      document.getElementById("document-output").innerHTML = html;
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA DO ANALISTA (localStorage)
+    // =========================================================================
+    const ANALYST_KEYS = ["analistaNome", "analistaMatricula", "analistaPortaria", "analistaFormacao", "analistaCrea", "analistaEmail"];
+
+    function saveAnalystToStorage() {
+      const data = {};
+      ANALYST_KEYS.forEach(k => data[k] = rawVal(k));
+      localStorage.setItem("semma_analyst_profile", JSON.stringify(data));
+      showToast("Dados do analista salvos no navegador!");
+    }
+
+    function loadAnalystFromStorage() {
+      try {
+        const saved = localStorage.getItem("semma_analyst_profile");
+        if (!saved) return;
+        const data = JSON.parse(saved);
+        ANALYST_KEYS.forEach(k => {
+          if (data[k]) document.getElementById(k).value = data[k];
+        });
+      } catch (e) {
+        // Ignora erro de localStorage se bloqueado
+      }
+    }
+
+    // =========================================================================
+    // EXPORTAÇÕES (WORD .DOC, PDF/IMPRESSÃO, COPIAR TEXTO)
+    // =========================================================================
+    function exportToWord() {
+      const content = document.getElementById("document-output").innerHTML;
+      const numAnalise = (rawVal("numAnalise") || "XX_YYYY").replace(/\//g, "_");
+      const nomeEmp = (rawVal("nomeFantasia") || "Empreendimento").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const filename = `AA_${numAnalise}_${nomeEmp}.doc`;
+
+      const wordHtml = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+          <meta charset='utf-8'>
+          <title>Análise Ambiental</title>
+          <style>
+            body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #000; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 12pt; font-size: 9.5pt; }
+            th, td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; }
+            h2 { font-size: 11pt; font-weight: bold; margin-top: 14pt; margin-bottom: 6pt; text-transform: uppercase; }
+            p { text-align: justify; margin-bottom: 8pt; text-indent: 1.25cm; }
+            p.no-indent, p.caption, p.source, .signature-block p, .legal-list p { text-indent: 0; }
+            .signature-block { margin-top: 24pt; text-align: center; }
+            .signature-block p { text-align: center; margin-bottom: 2pt; }
+          </style>
+        </head>
+        <body>${content}</body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Arquivo ${filename} baixado com sucesso!`);
+    }
+
+    function copyDocumentText() {
+      const output = document.getElementById("document-output");
+      const range = document.createRange();
+      range.selectNodeContents(output);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try {
+        document.execCommand("copy");
+        showToast("Documento copiado para a área de transferência!");
+      } catch (err) {
+        showToast("Selecione o texto e pressione Ctrl+C para copiar.");
+      }
+      sel.removeAllRanges();
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+    function fillSample() {
+      FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = SAMPLE_DATA[id];
+      });
+      quadro1State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_1));
+      quadro2State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_2));
+      renderQuadro1Form();
+      renderQuadro2Form();
+      renderDocument();
+      showToast("Exemplo São Lucas / Granterra carregado!");
+    }
+
+    function clearAllFields() {
+      FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (ANALYST_KEYS.includes(id) && localStorage.getItem("semma_analyst_profile")) return;
+        if (el.tagName === "SELECT") {
+          el.selectedIndex = 0;
+        } else {
+          el.value = "";
+        }
+      });
+      quadro1State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_1));
+      quadro2State = JSON.parse(JSON.stringify(DEFAULT_QUADRO_2));
+      renderQuadro1Form();
+      renderQuadro2Form();
+      renderDocument();
+      showToast("Campos limpos!");
+    }
+
+    // Navegação entre abas do formulário
+    document.querySelectorAll(".form-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".form-tab").forEach(b => {
+          b.classList.remove("active-tab", "border", "border-b-0", "border-slate-200", "bg-white", "text-emerald-800", "font-semibold");
+          b.classList.add("text-slate-600", "font-medium");
+        });
+        btn.classList.add("active-tab", "border", "border-b-0", "border-slate-200", "bg-white", "text-emerald-800", "font-semibold");
+        btn.classList.remove("text-slate-600", "font-medium");
+
+        const targetId = btn.getAttribute("data-section");
+        document.querySelectorAll(".form-section").forEach(sec => sec.classList.add("hidden"));
+        document.getElementById(targetId).classList.remove("hidden");
+      });
+    });
+
+    // Alternador Mobile (Formulário vs Pré-visualização)
+    const tabMobileForm = document.getElementById("tab-mobile-form");
+    const tabMobilePreview = document.getElementById("tab-mobile-preview");
+    const formPanel = document.getElementById("form-panel");
+    const previewWrapper = document.getElementById("preview-wrapper");
+
+    tabMobileForm.addEventListener("click", () => {
+      formPanel.classList.remove("hidden");
+      previewWrapper.classList.add("hidden");
+      tabMobileForm.classList.add("border-amber-400", "text-white", "font-semibold");
+      tabMobileForm.classList.remove("border-transparent", "text-emerald-200", "font-medium");
+      tabMobilePreview.classList.remove("border-amber-400", "text-white", "font-semibold");
+      tabMobilePreview.classList.add("border-transparent", "text-emerald-200", "font-medium");
+    });
+
+    tabMobilePreview.addEventListener("click", () => {
+      formPanel.classList.add("hidden");
+      previewWrapper.classList.remove("hidden");
+      tabMobilePreview.classList.add("border-amber-400", "text-white", "font-semibold");
+      tabMobilePreview.classList.remove("border-transparent", "text-emerald-200", "font-medium");
+      tabMobileForm.classList.remove("border-amber-400", "text-white", "font-semibold");
+      tabMobileForm.classList.add("border-transparent", "text-emerald-200", "font-medium");
+    });
+
+    // Listeners em todos os campos para atualização em tempo real
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", renderDocument);
+        el.addEventListener("change", renderDocument);
+      }
+    });
+
+    // Botões de ação
+    document.getElementById("btn-sample").addEventListener("click", fillSample);
+    document.getElementById("btn-clear").addEventListener("click", clearAllFields);
+    document.getElementById("btn-save-analyst").addEventListener("click", saveAnalystToStorage);
+    document.getElementById("btn-word").addEventListener("click", exportToWord);
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-copy").addEventListener("click", copyDocumentText);
+
+    // Inicialização
+    renderQuadro1Form();
+    renderQuadro2Form();
+    loadAnalystFromStorage();
+    renderDocument();
+  </script>
+</body>
+</html>
